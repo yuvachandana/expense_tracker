@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Monthly Expense Tracker</title>
+<style>
+  :root {
+    --bg: #f4f6fb; --card: #ffffff; --text: #1f2937; --muted: #6b7280;
+    --primary: #4f46e5; --danger: #ef4444; --border: #e5e7eb; --ok: #10b981;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #0f172a; --card: #1e293b; --text: #f1f5f9; --muted: #94a3b8; --border: #334155; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; background: var(--bg); color: var(--text); }
+  .wrap { max-width: 900px; margin: 0 auto; padding: 20px 16px 60px; }
+  h1 { font-size: 1.6rem; margin: 0 0 4px; }
+  .sub { color: var(--muted); margin-bottom: 20px; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 18px; margin-bottom: 16px; }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; }
+  .row > * { flex: 1 1 140px; }
+  label { display: block; font-size: .8rem; color: var(--muted); margin-bottom: 4px; }
+  input, select, button { width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border); background: var(--bg); color: var(--text); font-size: 1rem; }
+  button { background: var(--primary); color: #fff; border: none; cursor: pointer; font-weight: 600; }
+  button:hover { opacity: .9; }
+  button.ghost { background: transparent; color: var(--text); border: 1px solid var(--border); }
+  button.del { background: transparent; color: var(--danger); width: auto; padding: 4px 10px; border: 1px solid var(--border); }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; }
+  .stat .v { font-size: 1.5rem; font-weight: 700; }
+  .stat .l { color: var(--muted); font-size: .85rem; }
+  .bar { height: 10px; border-radius: 6px; background: var(--border); overflow: hidden; margin-top: 8px; }
+  .bar > div { height: 100%; background: var(--ok); transition: width .3s; }
+  .bar.over > div { background: var(--danger); }
+  .cat { margin: 10px 0; }
+  .cat .top { display: flex; justify-content: space-between; font-size: .95rem; }
+  .cat .bar > div { background: var(--primary); }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { text-align: left; padding: 10px 6px; border-bottom: 1px solid var(--border); font-size: .95rem; }
+  th { color: var(--muted); font-weight: 500; font-size: .8rem; }
+  td.amt { font-weight: 600; white-space: nowrap; }
+  .empty { color: var(--muted); text-align: center; padding: 20px; }
+  .head { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .head h2 { margin: 0; font-size: 1.1rem; }
+  .head .tools { display: flex; gap: 8px; }
+  .head .tools button { width: auto; padding: 8px 14px; font-size: .9rem; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>💰 Monthly Expense Tracker</h1>
+  <div class="sub">Your data is saved in this browser automatically.</div>
+
+  <div class="card">
+    <div class="row">
+      <div>
+        <label for="month">Month</label>
+        <input type="month" id="month">
+      </div>
+      <div>
+        <label for="budget">Monthly budget (₹)</label>
+        <input type="number" id="budget" min="0" placeholder="e.g. 30000">
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="stats">
+      <div class="stat"><div class="v" id="total">₹0</div><div class="l">Total spent</div></div>
+      <div class="stat"><div class="v" id="remaining">—</div><div class="l">Remaining budget</div></div>
+      <div class="stat"><div class="v" id="count">0</div><div class="l">Transactions</div></div>
+      <div class="stat"><div class="v" id="avg">₹0</div><div class="l">Avg per day</div></div>
+    </div>
+    <div class="bar" id="budgetBar"><div style="width:0%"></div></div>
+  </div>
+
+  <div class="card">
+    <form id="form">
+      <div class="row">
+        <div style="flex:2 1 200px">
+          <label for="desc">Description</label>
+          <input id="desc" required placeholder="e.g. Groceries">
+        </div>
+        <div>
+          <label for="amount">Amount (₹)</label>
+          <input type="number" id="amount" min="0" step="0.01" required placeholder="0">
+        </div>
+        <div>
+          <label for="category">Category</label>
+          <select id="category">
+            <option>Food</option><option>Rent</option><option>Transport</option>
+            <option>Bills</option><option>Shopping</option><option>Health</option>
+            <option>Entertainment</option><option>Education</option><option>Other</option>
+          </select>
+        </div>
+        <div>
+          <label for="date">Date</label>
+          <input type="date" id="date" required>
+        </div>
+        <div style="flex:0 1 120px; align-self:end">
+          <button type="submit">Add</button>
+        </div>
+      </div>
+    </form>
+  </div>
+
+  <div class="card">
+    <h2 style="margin-top:0;font-size:1.1rem">By category</h2>
+    <div id="cats"></div>
+  </div>
+
+  <div class="card">
+    <div class="head">
+      <h2>Expenses</h2>
+      <div class="tools">
+        <button class="ghost" id="csv">Export CSV</button>
+        <button class="ghost" id="clear">Clear month</button>
+      </div>
+    </div>
+    <table>
+      <thead><tr><th>Date</th><th>Description</th><th>Category</th><th>Amount</th><th></th></tr></thead>
+      <tbody id="list"></tbody>
+    </table>
+    <div class="empty" id="empty" style="display:none">No expenses for this month yet.</div>
+  </div>
+</div>
+
+<script>
+(function () {
+  var KEY = "expense-tracker-v1";
+  var state = load();
+  var $ = function (id) { return document.getElementById(id); };
+  var inr = function (n) { return "₹" + Number(n).toLocaleString("en-IN", { maximumFractionDigits: 2 }); };
+
+  function load() {
+    try { return JSON.parse(localStorage.getItem(KEY)) || { expenses: [], budgets: {} }; }
+    catch (e) { return { expenses: [], budgets: {} }; }
+  }
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
+  }
+
+  var today = new Date();
+  var pad = function (n) { return String(n).padStart(2, "0"); };
+  var todayStr = today.getFullYear() + "-" + pad(today.getMonth() + 1) + "-" + pad(today.getDate());
+  $("month").value = todayStr.slice(0, 7);
+  $("date").value = todayStr;
+
+  function monthExpenses() {
+    var m = $("month").value;
+    return state.expenses
+      .filter(function (e) { return e.date.slice(0, 7) === m; })
+      .sort(function (a, b) { return b.date.localeCompare(a.date); });
+  }
+
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+
+  function render() {
+    var m = $("month").value;
+    var items = monthExpenses();
+    var total = items.reduce(function (s, e) { return s + e.amount; }, 0);
+    var budget = Number(state.budgets[m] || 0);
+    $("budget").value = budget || "";
+
+    $("total").textContent = inr(total);
+    $("count").textContent = items.length;
+
+    var days = 30;
+    if (m) {
+      var p = m.split("-");
+      var isCurrent = m === todayStr.slice(0, 7);
+      days = isCurrent ? today.getDate() : new Date(+p[0], +p[1], 0).getDate();
+    }
+    $("avg").textContent = inr(total / days);
+
+    var bar = $("budgetBar");
+    if (budget > 0) {
+      var left = budget - total;
+      $("remaining").textContent = (left < 0 ? "-" : "") + inr(Math.abs(left));
+      $("remaining").style.color = left < 0 ? "var(--danger)" : "var(--ok)";
+      var pct = Math.min(100, (total / budget) * 100);
+      bar.firstElementChild.style.width = pct + "%";
+      bar.className = "bar" + (total > budget ? " over" : "");
+      bar.style.display = "";
+    } else {
+      $("remaining").textContent = "—";
+      $("remaining").style.color = "";
+      bar.style.display = "none";
+    }
+
+    var byCat = {};
+    items.forEach(function (e) { byCat[e.category] = (byCat[e.category] || 0) + e.amount; });
+    var cats = Object.keys(byCat).sort(function (a, b) { return byCat[b] - byCat[a]; });
+    $("cats").innerHTML = cats.length ? cats.map(function (c) {
+      var pct = total ? (byCat[c] / total) * 100 : 0;
+      return '<div class="cat"><div class="top"><span>' + esc(c) + '</span><span>' + inr(byCat[c]) +
+        ' · ' + pct.toFixed(0) + '%</span></div><div class="bar"><div style="width:' + pct + '%"></div></div></div>';
+    }).join("") : '<div class="empty">Nothing to show yet.</div>';
+
+    $("list").innerHTML = items.map(function (e) {
+      return "<tr><td>" + esc(e.date) + "</td><td>" + esc(e.desc) + "</td><td>" + esc(e.category) +
+        '</td><td class="amt">' + inr(e.amount) + '</td><td><button class="del" data-id="' + e.id + '">✕</button></td></tr>';
+    }).join("");
+    $("empty").style.display = items.length ? "none" : "block";
+  }
+
+  $("form").addEventListener("submit", function (ev) {
+    ev.preventDefault();
+    var amount = parseFloat($("amount").value);
+    if (!(amount >= 0)) return;
+    state.expenses.push({
+      id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+      desc: $("desc").value.trim(),
+      amount: amount,
+      category: $("category").value,
+      date: $("date").value
+    });
+    save();
+    $("month").value = $("date").value.slice(0, 7);
+    $("desc").value = "";
+    $("amount").value = "";
+    $("desc").focus();
+    render();
+  });
+
+  $("list").addEventListener("click", function (ev) {
+    var id = ev.target.getAttribute("data-id");
+    if (!id) return;
+    state.expenses = state.expenses.filter(function (e) { return e.id !== id; });
+    save(); render();
+  });
+
+  $("month").addEventListener("change", render);
+
+  $("budget").addEventListener("input", function () {
+    state.budgets[$("month").value] = Number($("budget").value) || 0;
+    save();
+    var v = $("budget").value;
+    render();
+    $("budget").value = v;
+  });
+
+  $("clear").addEventListener("click", function () {
+    var m = $("month").value;
+    if (!confirm("Delete all expenses for " + m + "?")) return;
+    state.expenses = state.expenses.filter(function (e) { return e.date.slice(0, 7) !== m; });
+    save(); render();
+  });
+
+  $("csv").addEventListener("click", function () {
+    var items = monthExpenses();
+    if (!items.length) return alert("Nothing to export.");
+    var rows = [["Date", "Description", "Category", "Amount"]].concat(
+      items.map(function (e) { return [e.date, e.desc, e.category, e.amount]; })
+    );
+    var csv = rows.map(function (r) {
+      return r.map(function (c) { return '"' + String(c).replace(/"/g, '""') + '"'; }).join(",");
+    }).join("\n");
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
+    a.download = "expenses-" + $("month").value + ".csv";
+    a.click();
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>
